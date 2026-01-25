@@ -4,12 +4,13 @@ This starts 3 containers, api, redis, and worker
 
 To create a job, run
 ```bash
-curl -X POST http://localhost:8000/jobs/demo
+curl -X POST http://localhost:8000/jobs/run -H "Content-Type: application/json" -d '{"action:"<command>"}'
 ```
 To view that job, run
 ```bash
 curl http://localhost:8000/jobs/<job_id>
 ```
+The current allowed jobs are `uname`, `uptime` and `disk-df`
 
-# Jobs
-W.I.P
+# Debug
+A demo job can be created by posting to the `/jobs/demo` endpoint

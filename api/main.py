@@ -25,7 +25,7 @@ def create_demo_job():
     # Creates an id for the job
     job_id = str(uuid.uuid4())
     # Sets the status and creates a log
-    r.hset(f"job{job_id}", mapping={
+    r.hset(f"job:{job_id}", mapping={
         "status": "queued", 
         "logs": "Job created\n"
     })
@@ -42,11 +42,11 @@ def create_run_job(req: RunJobRequest):
     # Creates an id for the job
     job_id = str(uuid.uuid4())
     # Sets the status, which gives the action and creates a log
-    r.hset(f"job{job_id}", mapping={
+    r.hset(f"job:{job_id}", mapping={
         "status": "queued", 
         "action": req.action,
         "exit_code": "",
-        "logs": f"Job created: action={req.action}\n"
+        "logs": f"Job created: action={req.action}\n",
     })
     # Adds the job to the job queue
     r.lpush("job_queue", job_id)

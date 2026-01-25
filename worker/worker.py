@@ -31,7 +31,7 @@ while True:
         continue
 
     # The item is a tuple so this extracts the job id 
-    job_id=item[1]
+    job_id = item[1]
     # The job item is then made into a key
     key = f"job:{job_id}"
 
@@ -46,13 +46,13 @@ while True:
 
     # This is where the worker does its work
     try:
-        # Demo job as used in previous version
-        if not action:
-            # Using fake work for learning purposes. In this case its a 5 second countdown
+        #Demo job as used in previous version
+        if action is None:
+            # Using fake work for learning purposes. In this case its a 5 second countdownfor
             for i in range(5):
                 time.sleep(1)
                 append_log(job_id, f"working... step {i+1}/5\n")
-
+         
             # Logs a message of completed job
             r.hset(f"job:{job_id}", "status", "success")
             append_log(job_id, "Job completed successfully\n")
@@ -62,7 +62,7 @@ while True:
         cmd = ACTIONS.get(action)
 
         # If the command is not recognised
-        if not cmd:
+        if cmd is None:
             r.hset(key, "status", "failed")
             append_log(job_id, f"Unknown action: {action}\n")
             continue
