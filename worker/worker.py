@@ -69,9 +69,10 @@ while True:
 
         # If the command is recognised
         append_log(job_id, f"Executing: {' '.join(cmd)}\n")
+        # Runs the command using subprocess
         proc = subprocess.run(cmd, capture_output=True, text=True)
         r.hset(key, "exit_code", str(proc.returncode))
-
+        
         if proc.stdout:
             append_log(job_id, f"\n--- stdout ---\n{proc.stdout}\n")
         if proc.stderr:
