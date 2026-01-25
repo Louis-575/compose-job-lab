@@ -80,7 +80,7 @@ while True:
         if proc.returncode == 0:
             r.hset(key, "status", "success")
             append_log(job_id, "Job completed successfully\n")
-        else
+        else:
             r.hset(key, "status", "failed")
             append_log(job_id, "Job failed (non-zero exit code)\n")
             
