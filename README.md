@@ -4,7 +4,7 @@ This starts 3 containers, api, redis, and worker
 
 To create a job, run
 ```bash
-curl -X POST http://localhost:8000/jobs/run -H "Content-Type: application/json" -d '{"action:"<command>"}'
+curl -X POST http://localhost:7999/jobs/run -H "Content-Type: application/json" -d '{"action":"<command>"}'
 ```
 To view that job, run
 ```bash
