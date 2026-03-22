@@ -2,7 +2,7 @@
 import uuid
 import redis
 from fastapi import FastAPI
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import BaseModel
 
 # creating objects for the api and redis
@@ -10,11 +10,12 @@ app = FastAPI()
 r = redis.Redis(host="redis", port=6379, decode_responses=True)
 
 # Whitelist: These are the only allowed commands for security
-AllowedAction = Literal["uname", "uptime", "disk_df"]
+AllowedAction = Literal["uname", "uptime", "disk_df", "check_service", "restart_service"]
 
 # Inherits from BaseModel for inpit sanitation using the whitelist
 class RunJobRequest(BaseModel):
     action: AllowedAction
+    service: Optional[str] = None
 
 
 # Endpoint: /jobs/demo
@@ -45,8 +46,9 @@ def create_run_job(req: RunJobRequest):
     r.hset(f"job:{job_id}", mapping={
         "status": "queued", 
         "action": req.action,
+        "service": req.service or "",
         "exit_code": "",
-        "logs": f"Job created: action={req.action}\n",
+        "logs": f"Job created: action={req.action}, service={req.service}\n",
     })
     # Adds the job to the job queue
     r.lpush("job_queue", job_id)

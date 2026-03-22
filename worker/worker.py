@@ -6,11 +6,17 @@ import subprocess
 # Creating objects
 r = redis.Redis(host="redis", port=6379, decode_responses=True)
 
-# Allowed commands which should be the only actions returned by the api.
+# Allowed commands which should be the only actions returned by the api. Using lambda functions.
 ACTIONS = {
-        "uname": ["uname", "-a"],
-        "uptime": ["uptime"],
-        "disk_df": ["df", "-h"],
+        "uname": lambda: ["uname", "-a"],
+        "uptime": lambda: ["uptime"],
+        "disk_df": lambda: ["df", "-h"],
+        # Temporarily using other commands as systemctl doesn't work in docker containers
+        #"check_service": lambda service: ["systemctl", "is_active", service],
+        #"restart_service": lambda service ["systemctl", "restart", service],
+        "check_service": lambda service: ["ps", "aux", service],
+        "restart_service": lambda service: ["echo", f"restart{service}"],
+      
 }
 
 
@@ -38,7 +44,8 @@ while True:
     # Read action
     action = r.hget(key, "action")
 
-    # 
+    # Read service
+    service = r.hget(key, "service") or None
     
     # Logs a message of running job
     r.hset(f"job:{job_id}", "status", "running")
@@ -57,15 +64,27 @@ while True:
             r.hset(f"job:{job_id}", "status", "success")
             append_log(job_id, "Job completed successfully\n")
             continue
+        
 
         # Gets the command from the action variable
-        cmd = ACTIONS.get(action)
+        cmd_builder = ACTIONS.get(action)
 
         # If the command is not recognised
-        if cmd is None:
+        if cmd_builder is None:
             r.hset(key, "status", "failed")
             append_log(job_id, f"Unknown action: {action}\n")
             continue
+
+        # If the command requires a service
+        if action in ["check_service", "restart_service"]:
+            if not service:
+                r.hset(key, "status", "failed")
+                append_log(job_id, "Missing service parameter\n")
+                continue
+            
+            cmd = cmd_builder(service)
+        else:
+            cmd = cmd_builder()     
 
         # If the command is recognised
         append_log(job_id, f"Executing: {' '.join(cmd)}\n")
