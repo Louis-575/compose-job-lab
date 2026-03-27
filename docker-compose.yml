@@ -16,5 +16,10 @@ services:
   # Redis service
   redis:
     image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"] # Persistent redis instance
+    volumes: 
+      - redis_data:/data
 
+volumes: 
+  redis_data:
       

@@ -39,6 +39,29 @@ temp_db = {
     }
 }
 
+# User database
+
+def create_user(user: dict):
+    key = f"user:{user['username']}"
+
+    r.hset(key, mapping ={
+        "username": user["username"],
+        "email": user["email"],
+        "hashed_password": user["hashed_password"],
+        "disabled": str(user.get("disabled", False)),
+        })
+
+def get_user(username: str | None = None):
+    user_data = r.hgetall(f"user:{username}")
+
+    if not user_data:
+        return None
+
+    user_data["disabled"] = user_data["disabled"] == "True" # Needed as redis only stores strings, so this converts to a boolean value
+    return userInDB(**user_data)
+
+# TEMPORARY: Creating user
+#create_user(temp_db["lou"])
 
 # Using BaseModel to define these objects
 class Token(BaseModel):
@@ -68,15 +91,16 @@ def verify_password(plain_password, hashed_password):
 def get_password_hash(password):
     return password_context.hash(password)
 
-# Function to get the user from the database, returns using the userInDB model  
-def get_user(db, username: str | None):
-    if username in db:
-        user_data = db[username]
-        return userInDB(**user_data)
+# Function to get the user from the database, returns using the userInDB model
+# DEPRECATED
+#def get_user(db, username: str | None):
+#    if username in db:
+#        user_data = db[username]
+#        return userInDB(**user_data)
 
 # Function which returns the user if the password is correct, or returns false if the yser doesn't exist or the password is not verified
-def authenticate_user(db, username: str, password: str):
-    user = get_user(db, username)
+def authenticate_user(username: str, password: str):
+    user = get_user(username)
     if not user:
         return False
     if not verify_password(password, user.hashed_password):
@@ -111,7 +135,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
     except JWTError:
         raise credential_exception
 
-    user = get_user(temp_db, username=token_data.username)
+    user = get_user(username=token_data.username)
     if user is None:
         raise credential_exception
 
@@ -128,7 +152,7 @@ async def get_current_active_user(current_user: userInDB = Depends(get_current_u
 # Returns a jwt token for the correct user
 @app.post("/token", response_model=Token)
 async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()): # Accepts a username and password form
-    user = authenticate_user(temp_db, form_data.username, form_data.password)
+    user = authenticate_user(form_data.username, form_data.password)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect username or password", headers={"WWW-Authenticate": "Bearer"})
     
